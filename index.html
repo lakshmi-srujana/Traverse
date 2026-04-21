@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Traverse</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="traverse_backend.js"></script>
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --black: #080808;
+    --lavender: #f3d1fc;
+    --lavender-dim: rgba(243,209,252,0.55);
+    --lavender-faint: rgba(243,209,252,0.12);
+    --lavender-glow: rgba(243,209,252,0.08);
+    --bone: #e8e0d5;
+    --sage: #b8c9b0;
+    --rust: #c97a5a;
+    --ink: #1a1a1f;
+    --muted: rgba(243,209,252,0.45);
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--black);
+    color: var(--lavender);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  #cursor {
+    position: fixed; width: 8px; height: 8px;
+    background: var(--lavender); border-radius: 50%;
+    pointer-events: none; z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: width 0.2s, height 0.2s, opacity 0.2s;
+  }
+  #cursor-ring {
+    position: fixed; width: 32px; height: 32px;
+    border: 0.5px solid var(--lavender-dim); border-radius: 50%;
+    pointer-events: none; z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: all 0.12s ease;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.8rem 3.5rem;
+    background: linear-gradient(to bottom, rgba(8,8,8,0.95) 0%, transparent 100%);
+  }
+  .nav-logo img { height: 38px; filter: brightness(1.05); }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a {
+    color: var(--muted); text-decoration: none;
+    font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--lavender); }
+  .nav-cta {
+    border: 0.5px solid var(--lavender-dim); color: var(--lavender);
+    padding: 0.55rem 1.5rem; font-size: 12px; letter-spacing: 0.1em;
+    text-transform: uppercase; background: transparent; cursor: none;
+    transition: all 0.3s; font-family: 'DM Sans', sans-serif;
+  }
+  .nav-cta:hover { background: var(--lavender-faint); border-color: var(--lavender); }
+
+  /* HERO */
+  .hero {
+    position: relative; height: 100vh;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+
+  /* Globe canvas */
+  #globe-canvas {
+    position: absolute; inset: 0;
+    width: 100%; height: 100%;
+    opacity: 0.85;
+  }
+
+  .hero-content {
+    position: relative; z-index: 10;
+    text-align: center;
+    pointer-events: none;
+  }
+
+  .hero-eyebrow {
+    font-size: 11px; letter-spacing: 0.35em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 1.8rem;
+    display: flex; align-items: center; gap: 1rem; justify-content: center;
+  }
+  .eyebrow-line { width: 40px; height: 0.5px; background: var(--lavender-dim); }
+
+  .hero-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(4rem, 10vw, 9rem);
+    font-weight: 300; line-height: 0.9;
+    letter-spacing: -0.02em;
+    color: var(--lavender);
+    margin-bottom: 1.2rem;
+  }
+  .hero-title em {
+    font-style: italic; font-weight: 300;
+    color: var(--bone);
+  }
+
+  .hero-subtitle {
+    font-size: clamp(0.85rem, 1.5vw, 1.05rem);
+    color: var(--muted); max-width: 520px; margin: 0 auto 3rem;
+    line-height: 1.8; font-weight: 300;
+  }
+
+  .hero-actions { display: flex; align-items: center; gap: 2rem; justify-content: center; pointer-events: all; }
+
+  .btn-primary {
+    background: var(--lavender); color: var(--black);
+    border: none; padding: 0.85rem 2.5rem;
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    letter-spacing: 0.08em; text-transform: uppercase;
+    cursor: none; transition: all 0.3s; font-weight: 500;
+  }
+  .btn-primary:hover { background: var(--bone); transform: translateY(-1px); }
+
+  .btn-ghost {
+    background: transparent; color: var(--lavender-dim);
+    border: none; padding: 0.85rem 0;
+    font-family: 'DM Sans', sans-serif; font-size: 13px;
+    letter-spacing: 0.08em; cursor: none;
+    display: flex; align-items: center; gap: 0.6rem;
+    transition: color 0.3s; font-weight: 300;
+  }
+  .btn-ghost:hover { color: var(--lavender); }
+  .btn-ghost svg { transition: transform 0.3s; }
+  .btn-ghost:hover svg { transform: translateX(4px); }
+
+  .scroll-hint {
+    position: absolute; bottom: 2.5rem; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    color: var(--muted); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;
+    z-index: 10;
+  }
+  .scroll-line {
+    width: 0.5px; height: 40px; background: var(--lavender-dim);
+    animation: scrollPulse 2s ease-in-out infinite;
+  }
+  @keyframes scrollPulse {
+    0%, 100% { opacity: 0.3; transform: scaleY(1); }
+    50% { opacity: 1; transform: scaleY(0.6); }
+  }
+
+  /* SECTION SHARED */
+  section { padding: 7rem 3.5rem; }
+  .section-label {
+    font-size: 10px; letter-spacing: 0.4em; text-transform: uppercase;
+    color: var(--muted); margin-bottom: 1rem;
+    display: flex; align-items: center; gap: 0.8rem;
+  }
+  .section-label::before { content: ''; display: inline-block; width: 28px; height: 0.5px; background: var(--lavender-dim); }
+
+  /* MANIFESTO */
+  .manifesto {
+    max-width: 860px; margin: 0 auto; text-align: center;
+    padding: 8rem 3.5rem;
+  }
+  .manifesto-quote {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(1.6rem, 3.5vw, 2.8rem);
+    font-weight: 300; line-height: 1.5;
+    color: var(--bone);
+  }
+  .manifesto-quote span { color: var(--lavender); font-style: italic; }
+  .manifesto-attr {
+    margin-top: 2rem; font-size: 11px; letter-spacing: 0.2em;
+    text-transform: uppercase; color: var(--muted);
+  }
+
+  /* PILLARS */
+  .pillars-section { background: var(--ink); padding: 7rem 3.5rem; }
+  .pillars-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 4rem; }
+  .pillars-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 300; color: var(--lavender); line-height: 1.2;
+  }
+  .pillars-count { font-size: 11px; color: var(--muted); letter-spacing: 0.15em; }
+
+  .pillars-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5px;
+  }
+
+  .pillar {
+    position: relative; padding: 3rem 2rem;
+    border: 0.5px solid rgba(243,209,252,0.1);
+    overflow: hidden; cursor: none;
+    transition: border-color 0.4s;
+    background: var(--black);
+  }
+  .pillar::before {
+    content: ''; position: absolute; inset: 0;
+    opacity: 0; transition: opacity 0.4s;
+  }
+  .pillar:nth-child(1)::before { background: linear-gradient(135deg, rgba(180,140,255,0.06) 0%, transparent 60%); }
+  .pillar:nth-child(2)::before { background: linear-gradient(135deg, rgba(184,201,176,0.06) 0%, transparent 60%); }
+  .pillar:nth-child(3)::before { background: linear-gradient(135deg, rgba(201,122,90,0.06) 0%, transparent 60%); }
+  .pillar:nth-child(4)::before { background: linear-gradient(135deg, rgba(243,209,252,0.06) 0%, transparent 60%); }
+  .pillar:hover { border-color: rgba(243,209,252,0.3); }
+  .pillar:hover::before { opacity: 1; }
+
+  .pillar-number {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 5rem; font-weight: 300; line-height: 1;
+    margin-bottom: 1.5rem; opacity: 0.12;
+    color: var(--lavender);
+  }
+  .pillar-tag {
+    font-size: 9px; letter-spacing: 0.35em; text-transform: uppercase;
+    margin-bottom: 0.8rem;
+  }
+  .pillar:nth-child(1) .pillar-tag { color: #b48cff; }
+  .pillar:nth-child(2) .pillar-tag { color: var(--sage); }
+  .pillar:nth-child(3) .pillar-tag { color: var(--rust); }
+  .pillar:nth-child(4) .pillar-tag { color: var(--bone); }
+
+  .pillar-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.7rem; font-weight: 300; color: var(--lavender);
+    margin-bottom: 0.8rem; line-height: 1.2;
+  }
+  .pillar-desc { font-size: 13px; color: var(--muted); line-height: 1.8; font-weight: 300; }
+
+  .pillar-icon {
+    position: absolute; bottom: 2rem; right: 2rem;
+    width: 36px; height: 36px; opacity: 0.3;
+    transition: opacity 0.4s;
+  }
+  .pillar:hover .pillar-icon { opacity: 0.7; }
+
+  /* STATS BAND */
+  .stats-band {
+    border-top: 0.5px solid rgba(243,209,252,0.1);
+    border-bottom: 0.5px solid rgba(243,209,252,0.1);
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    margin: 0; padding: 0;
+  }
+  .stat-item {
+    padding: 3.5rem 3.5rem; text-align: center;
+    border-right: 0.5px solid rgba(243,209,252,0.1);
+  }
+  .stat-item:last-child { border-right: none; }
+  .stat-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.8rem, 5vw, 4.5rem); font-weight: 300;
+    color: var(--lavender); line-height: 1;
+  }
+  .stat-label { font-size: 11px; color: var(--muted); letter-spacing: 0.15em; text-transform: uppercase; margin-top: 0.5rem; }
+
+  /* GLOBE TEASER / MAGAZINE */
+  .magazine-section { padding: 7rem 3.5rem; background: var(--black); }
+  .mag-inner {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 5rem; align-items: center;
+    max-width: 1100px; margin: 0 auto;
+  }
+  .mag-text {}
+  .mag-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2rem, 4vw, 3.5rem); font-weight: 300;
+    color: var(--lavender); line-height: 1.2; margin-bottom: 1.5rem;
+  }
+  .mag-body { font-size: 14px; color: var(--muted); line-height: 1.9; font-weight: 300; }
+  .mag-visual {
+    position: relative; height: 420px;
+    border: 0.5px solid rgba(243,209,252,0.1); overflow: hidden;
+  }
+  #mini-globe { width: 100%; height: 100%; }
+
+  /* CTA */
+  .cta-section {
+    padding: 10rem 3.5rem; text-align: center;
+    background: radial-gradient(ellipse at 50% 0%, rgba(243,209,252,0.05) 0%, transparent 60%);
+  }
+  .cta-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.5rem, 6vw, 5rem); font-weight: 300;
+    color: var(--lavender); line-height: 1.1; margin-bottom: 1.5rem;
+  }
+  .cta-sub { font-size: 15px; color: var(--muted); margin-bottom: 3rem; max-width: 460px; margin-left: auto; margin-right: auto; }
+
+  .email-form { display: flex; gap: 0; max-width: 440px; margin: 0 auto; }
+  .email-form input {
+    flex: 1; background: rgba(243,209,252,0.05); border: 0.5px solid rgba(243,209,252,0.2);
+    border-right: none; color: var(--lavender); padding: 0.9rem 1.2rem;
+    font-family: 'DM Sans', sans-serif; font-size: 13px; outline: none;
+  }
+  .email-form input::placeholder { color: var(--muted); }
+  .email-form button {
+    background: var(--lavender); color: var(--black);
+    border: none; padding: 0.9rem 1.8rem;
+    font-family: 'DM Sans', sans-serif; font-size: 12px;
+    letter-spacing: 0.1em; text-transform: uppercase;
+    cursor: none; font-weight: 500; white-space: nowrap;
+  }
+
+  /* FOOTER */
+  footer {
+    padding: 2.5rem 3.5rem;
+    border-top: 0.5px solid rgba(243,209,252,0.08);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  footer img { height: 28px; opacity: 0.6; }
+  .footer-copy { font-size: 11px; color: rgba(243,209,252,0.25); letter-spacing: 0.1em; }
+
+  /* Fade in */
+  .fade-up { opacity: 0; transform: translateY(28px); transition: opacity 0.8s ease, transform 0.8s ease; }
+  .fade-up.visible { opacity: 1; transform: translateY(0); }
+
+  @media (max-width: 900px) {
+    body { cursor: auto; }
+    #cursor, #cursor-ring { display: none; }
+    nav { padding: 1rem 1.2rem; gap: 1rem; flex-wrap: wrap; }
+    .nav-links { order: 3; width: 100%; justify-content: space-between; gap: 0.8rem; }
+    .hero-actions, .email-form { flex-direction: column; width: min(100%, 340px); }
+    .btn-primary, .email-form button, .email-form input { width: 100%; }
+    section, .manifesto, .pillars-section, .magazine-section, .cta-section { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .pillars-header, footer { flex-direction: column; align-items: flex-start; gap: 1rem; }
+    .pillars-grid, .stats-band, .mag-inner { grid-template-columns: 1fr; }
+    .mag-visual { height: 320px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">
+    <img src="logo.png" alt="Traverse">
+  </div>
+  <ul class="nav-links">
+    <li><a href="guardian.html">Guardian</a></li>
+    <li><a href="inclusion.html">Inclusion</a></li>
+    <li><a href="heritage.html">Heritage</a></li>
+    <li><a href="magazine.html">Magazine</a></li>
+  </ul>
+  <div id="live-status" style="font-family:'Space Grotesk',sans-serif; font-size:10px; color:var(--lavender); letter-spacing:0.15em; opacity:0.6; display:flex; align-items:center; gap:0.5rem;">
+    <div style="width:6px; height:6px; border-radius:50%; background:var(--lavender); animation:pulse 2s infinite;"></div>
+    OS ACTIVE // RISK: 1.2
+  </div>
+  <button class="nav-cta" id="early-access-btn">Early Access</button>
+</nav>
+
+<style>
+@keyframes pulse { 0% { opacity: 0.3; } 50% { opacity: 1; } 100% { opacity: 0.3; } }
+</style>
+
+<!-- HERO -->
+<section class="hero">
+  <canvas id="globe-canvas"></canvas>
+  <div class="hero-content">
+    <div class="hero-eyebrow">
+      <span class="eyebrow-line"></span>
+      Humanitarian Travel OS
+      <span class="eyebrow-line"></span>
+    </div>
+    <h1 class="hero-title">
+      Travel with<br><em>purpose.</em>
+    </h1>
+    <p class="hero-subtitle">
+      Not just where to go, but why it matters, how to stay safe,<br>and who you can help when you get there.
+    </p>
+    <div class="hero-actions">
+      <button class="btn-primary" id="begin-btn">Begin your journey</button>
+      <button class="btn-ghost" id="explore-btn">
+        Explore the platform
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+          <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="0.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+  <div class="scroll-hint">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- MANIFESTO -->
+<div class="manifesto fade-up">
+  <p class="manifesto-quote">
+    "Every journey is a <span>thread in the weave</span> of human history. Traverse helps you find yours."
+  </p>
+  <p class="manifesto-attr">The Traverse Manifesto, 2025</p>
+</div>
+
+<!-- STATS -->
+<div class="stats-band">
+  <div class="stat-item fade-up">
+    <div class="stat-num">195</div>
+    <div class="stat-label">Countries Mapped</div>
+  </div>
+  <div class="stat-item fade-up" style="transition-delay:0.1s">
+    <div class="stat-num">4</div>
+    <div class="stat-label">Core Pillars</div>
+  </div>
+  <div class="stat-item fade-up" style="transition-delay:0.2s">
+    <div class="stat-num">∞</div>
+    <div class="stat-label">Stories to Tell</div>
+  </div>
+</div>
+
+<!-- PILLARS -->
+<section class="pillars-section" id="pillars">
+  <div class="pillars-header fade-up">
+    <h2 class="pillars-title">Three pillars.<br>One humanitarian OS.</h2>
+    <span class="pillars-count">01 - 03</span>
+  </div>
+  <div class="pillars-grid">
+
+    <div class="pillar fade-up">
+      <div class="pillar-number">01</div>
+      <div class="pillar-tag">Safety & Security</div>
+      <h3 class="pillar-name">Guardian</h3>
+      <p class="pillar-desc">Real-time risk assessment for volatile regions. Dynamic safe corridors. Emergency-first UI when you need it most.</p>
+      <svg class="pillar-icon" viewBox="0 0 36 36" fill="none">
+        <path d="M18 3L6 8v10c0 7.7 5.1 14.9 12 16.9 6.9-2 12-9.2 12-16.9V8L18 3z" stroke="#b48cff" stroke-width="1"/>
+      </svg>
+    </div>
+
+    <div class="pillar fade-up" style="transition-delay:0.1s">
+      <div class="pillar-number">02</div>
+      <div class="pillar-tag">Universal Access</div>
+      <h3 class="pillar-name">Inclusion</h3>
+      <p class="pillar-desc">AI-verified accessibility data. Computer vision reads what reviews miss. Every traveler, every space.</p>
+      <svg class="pillar-icon" viewBox="0 0 36 36" fill="none">
+        <circle cx="18" cy="18" r="14" stroke="#b8c9b0" stroke-width="1"/>
+        <path d="M12 18h12M18 12v12" stroke="#b8c9b0" stroke-width="1"/>
+      </svg>
+    </div>
+
+    <div class="pillar fade-up" style="transition-delay:0.2s">
+      <div class="pillar-number">03</div>
+      <div class="pillar-tag">Sustainable Revival</div>
+      <h3 class="pillar-name">Heritage</h3>
+      <p class="pillar-desc">Match your skills to communities that need them. Transform tourism into living contribution. Fight the ghost village crisis.</p>
+      <svg class="pillar-icon" viewBox="0 0 36 36" fill="none">
+        <path d="M18 4l3.6 7.3 8 1.2-5.8 5.6 1.4 8-7.2-3.8L10.8 26l1.4-8L6.4 12.5l8-1.2z" stroke="#c97a5a" stroke-width="1"/>
+      </svg>
+    </div>
+
+  </div>
+</section>
+
+<!-- MAGAZINE / GLOBE VISUAL -->
+<section class="magazine-section" id="magazine">
+  <div class="mag-inner">
+    <div class="mag-text fade-up">
+      <div class="section-label">The Magazine</div>
+      <h2 class="mag-title">A 3D timeline<br>of the world.</h2>
+      <p class="mag-body">
+        Rotate the earth. Watch empires rise and fall. See how a city's colonial past shapes its present humanitarian crisis. Traverse's Magazine is now an optional narrative layer that contextualizes the functional core.
+        <br><br>
+        Every destination has a soul. We help you find it before you land.
+      </p>
+    </div>
+    <div class="mag-visual fade-up" style="transition-delay:0.15s">
+      <canvas id="mini-globe"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="cta-section" id="mission">
+  <div class="section-label" style="justify-content:center; margin-bottom: 2rem;">
+    Join the Movement
+  </div>
+  <h2 class="cta-title fade-up">Travel that<br><em style="font-family:'Cormorant Garamond',serif; font-style:italic;">means something.</em></h2>
+  <p class="cta-sub fade-up" style="transition-delay:0.1s">Be among the first to experience a new kind of travel intelligence. Early access is limited.</p>
+  <div class="email-form fade-up" style="transition-delay:0.2s">
+    <input type="email" placeholder="your@email.com">
+    <button id="request-access-btn">Request Access</button>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <img src="logo.png" alt="Traverse">
+  <span class="footer-copy">(c) 2026 Traverse. All rights reserved.</span>
+</footer>
+
+<script>
+// Cursor
+const cur = document.getElementById('cursor');
+const ring = document.getElementById('cursor-ring');
+let mx = 0, my = 0, rx = 0, ry = 0;
+document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+(function animCursor() {
+  rx += (mx - rx) * 0.18; ry += (my - ry) * 0.18;
+  cur.style.left = mx + 'px'; cur.style.top = my + 'px';
+  ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+  requestAnimationFrame(animCursor);
+})();
+document.querySelectorAll('button, a, input').forEach(el => {
+  el.addEventListener('mouseenter', () => { cur.style.width='14px'; cur.style.height='14px'; cur.style.opacity='0.6'; });
+  el.addEventListener('mouseleave', () => { cur.style.width='8px'; cur.style.height='8px'; cur.style.opacity='1'; });
+});
+
+// Intersection observer for fade-ups
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+}, { threshold: 0.1 });
+document.querySelectorAll('.fade-up').forEach(el => obs.observe(el));
+
+// ── GLOBE RENDERER ──────────────────────────────────────
+function buildGlobe(canvasId, opts) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  let W, H, R, cx, cy;
+  let rot = 0;
+  const speed = opts.speed || 0.003;
+  const primaryColor = opts.primaryColor || 'rgba(243,209,252,';
+  const accentColor = opts.accentColor || 'rgba(180,140,255,';
+
+  function resize() {
+    W = canvas.offsetWidth; H = canvas.offsetHeight;
+    canvas.width = W * window.devicePixelRatio;
+    canvas.height = H * window.devicePixelRatio;
+    ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+    cx = W / 2; cy = H / 2;
+    R = Math.min(W, H) * opts.radiusFactor;
+  }
+  resize();
+  window.addEventListener('resize', resize);
+
+  // Simplified continent outlines as lat/lng arrays
+  const continents = [
+    // North America
+    [[49,-125],[49,-66],[25,-80],[15,-90],[20,-105],[30,-117],[49,-125]],
+    // South America
+    [[10,-75],[5,-52],[-10,-38],[-23,-43],[-34,-57],[-55,-67],[-55,-75],[-40,-72],[-10,-78],[10,-75]],
+    // Europe
+    [[60,-5],[71,28],[55,30],[42,28],[36,36],[36,18],[44,8],[48,-5],[60,-5]],
+    // Africa
+    [[37,10],[37,36],[15,42],[0,42],[-10,40],[-34,26],[-34,18],[0,10],[15,-17],[37,10]],
+    // Asia (simplified)
+    [[70,30],[70,170],[55,135],[22,121],[0,105],[22,88],[40,70],[55,60],[70,30]],
+    // Australia
+    [[-15,130],[-15,148],[-28,153],[-38,146],[-38,129],[-22,115],[-15,130]],
+  ];
+
+  // Cities / Points of interest
+  const points = [
+    {lat:40.7,lng:-74,label:'New York'},{lat:48.8,lng:2.3,label:'Paris'},
+    {lat:35.6,lng:139.6,label:'Tokyo'},{lat:28.6,lng:77.2,label:'Delhi'},
+    {lat:-23.5,lng:-46.6,label:'São Paulo'},{lat:-33.9,lng:18.4,label:'Cape Town'},
+    {lat:51.5,lng:-0.1,label:'London'},{lat:19.4,lng:72.9,label:'Mumbai'},
+    {lat:1.3,lng:103.8,label:'Singapore'},{lat:55.7,lng:37.6,label:'Moscow'},
+  ];
+
+  function latLngTo3D(lat, lng, r) {
+    const phi = (90 - lat) * Math.PI / 180;
+    const theta = (lng + rot * 180 / Math.PI) * Math.PI / 180;
+    return {
+      x: r * Math.sin(phi) * Math.cos(theta),
+      y: r * Math.cos(phi),
+      z: r * Math.sin(phi) * Math.sin(theta),
+    };
+  }
+
+  function project(x, y, z) {
+    return { x: cx + x, y: cy - y, visible: z > 0 };
+  }
+
+  function drawGlobe() {
+    ctx.clearRect(0, 0, W, H);
+
+    // Globe background sphere
+    const grd = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.3, R * 0.1, cx, cy, R);
+    grd.addColorStop(0, 'rgba(30,20,40,0.85)');
+    grd.addColorStop(1, 'rgba(8,8,8,0.95)');
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = grd;
+    ctx.fill();
+
+    // Lat/lng grid
+    ctx.strokeStyle = primaryColor + '0.07)';
+    ctx.lineWidth = 0.5;
+    for (let lat = -80; lat <= 80; lat += 20) {
+      ctx.beginPath();
+      let first = true;
+      for (let lng = -180; lng <= 180; lng += 2) {
+        const p = latLngTo3D(lat, lng, R);
+        const s = project(p.x, p.y, p.z);
+        if (!s.visible) { first = true; continue; }
+        if (first) { ctx.moveTo(s.x, s.y); first = false; }
+        else ctx.lineTo(s.x, s.y);
+      }
+      ctx.stroke();
+    }
+    for (let lng = -180; lng < 180; lng += 20) {
+      ctx.beginPath();
+      let first = true;
+      for (let lat = -90; lat <= 90; lat += 2) {
+        const p = latLngTo3D(lat, lng, R);
+        const s = project(p.x, p.y, p.z);
+        if (!s.visible) { first = true; continue; }
+        if (first) { ctx.moveTo(s.x, s.y); first = false; }
+        else ctx.lineTo(s.x, s.y);
+      }
+      ctx.stroke();
+    }
+
+    // Continents
+    continents.forEach((continent, ci) => {
+      ctx.beginPath();
+      let started = false;
+      continent.forEach(([lat, lng]) => {
+        const p = latLngTo3D(lat, lng, R);
+        const s = project(p.x, p.y, p.z);
+        if (!s.visible) return;
+        if (!started) { ctx.moveTo(s.x, s.y); started = true; }
+        else ctx.lineTo(s.x, s.y);
+      });
+      if (started) ctx.closePath();
+      ctx.strokeStyle = primaryColor + '0.55)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = primaryColor + '0.06)';
+      ctx.fill();
+    });
+
+    // City dots + labels
+    points.forEach(pt => {
+      const p = latLngTo3D(pt.lat, pt.lng, R);
+      const s = project(p.x, p.y, p.z);
+      if (!s.visible) return;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 2.5, 0, Math.PI * 2);
+      ctx.fillStyle = accentColor + '0.85)';
+      ctx.fill();
+      // Pulse ring
+      const pulse = (Math.sin(Date.now() * 0.002 + pt.lat) + 1) * 0.5;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 4 + pulse * 4, 0, Math.PI * 2);
+      ctx.strokeStyle = accentColor + (0.15 + pulse * 0.2) + ')';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+      // Label
+      ctx.fillStyle = primaryColor + '0.5)';
+      ctx.font = '9px DM Sans, sans-serif';
+      ctx.fillText(pt.label, s.x + 5, s.y + 3);
+    });
+
+    // Globe rim glow
+    const rim = ctx.createRadialGradient(cx, cy, R * 0.88, cx, cy, R);
+    rim.addColorStop(0, 'transparent');
+    rim.addColorStop(1, primaryColor + '0.18)');
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.fillStyle = rim;
+    ctx.fill();
+
+    rot += speed;
+    requestAnimationFrame(drawGlobe);
+  }
+
+  drawGlobe();
+}
+
+// Main hero globe
+buildGlobe('globe-canvas', { radiusFactor: 0.45, speed: 0.0025 });
+// Mini magazine globe
+buildGlobe('mini-globe', { radiusFactor: 0.42, speed: 0.004,
+  primaryColor: 'rgba(243,209,252,', accentColor: 'rgba(201,122,90,' });
+
+// Mouse drag on hero globe
+let dragging = false, lastX = 0;
+document.getElementById('globe-canvas').addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; });
+document.addEventListener('mouseup', () => dragging = false);
+document.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  // Handled per-frame via rot variable — visual only
+});
+
+// Hub actions
+document.getElementById('begin-btn').addEventListener('click', () => {
+  window.location.href = 'guardian.html';
+});
+document.getElementById('explore-btn').addEventListener('click', () => {
+  document.getElementById('pillars').scrollIntoView({ behavior: 'smooth' });
+});
+document.getElementById('early-access-btn').addEventListener('click', () => {
+  document.getElementById('mission').scrollIntoView({ behavior: 'smooth' });
+});
+document.getElementById('request-access-btn').addEventListener('click', () => {
+  const emailInput = document.querySelector('.email-form input');
+  const email = emailInput.value.trim();
+  if (!email) {
+    emailInput.focus();
+    emailInput.placeholder = 'enter an email first';
+    return;
+  }
+  localStorage.setItem('traverseEarlyAccessEmail', email);
+  document.getElementById('request-access-btn').innerText = 'Access Logged';
+});
+// Live OS Sync
+const statusEl = document.getElementById('live-status');
+async function syncOS() {
+    const data = await TraverseBackend.getRiskScore(0,0);
+    statusEl.innerHTML = `
+        <div style="width:6px; height:6px; border-radius:50%; background:${data.score > 3 ? '#ff4b5c' : '#f3d1fc'}; animation:pulse 2s infinite;"></div>
+        SENTINEL ACTIVE // GLOBAL RISK: ${data.score}
+    `;
+}
+syncOS();
+setInterval(syncOS, 10000);
+</script>
+</body>
+</html>

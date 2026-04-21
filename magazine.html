@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>The Magazine | Traverse</title>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Sans:wght@300;400;500&family=Space+Grotesk:wght@300;400;500&display=swap"
+    rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --black: #080808;
+      --lavender: #f3d1fc;
+      --lavender-dim: rgba(243, 209, 252, 0.55);
+      --bone: #e8e0d5;
+      --ink: #0c0c0d;
+      --muted: rgba(243, 209, 252, 0.45);
+    }
+
+    body {
+      background: var(--black);
+      color: var(--lavender);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      overflow-x: hidden;
+      cursor: none;
+    }
+
+    #cursor {
+      position: fixed;
+      width: 8px;
+      height: 8px;
+      background: var(--lavender);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: width 0.2s, height 0.2s, opacity 0.2s;
+    }
+
+    #cursor-ring {
+      position: fixed;
+      width: 32px;
+      height: 32px;
+      border: 0.5px solid var(--lavender-dim);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: all 0.12s ease;
+    }
+
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1.5rem 2.5rem;
+      background: rgba(8, 8, 8, 0.8);
+      backdrop-filter: blur(10px);
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+      color: var(--lavender);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.2rem;
+    }
+
+    .nav-logo img {
+      height: 28px;
+      width: auto;
+      display: block;
+    }
+
+    .nav-back {
+      color: var(--lavender);
+      text-decoration: none;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      opacity: 0.7;
+      transition: opacity 0.3s;
+    }
+
+    .nav-back:hover {
+      opacity: 1;
+    }
+
+    main {
+      padding: 8rem 2.5rem 4rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    /* TIMELINE GLOBE */
+    .magazine-hero {
+      position: relative;
+      width: 100%;
+      height: 500px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 6rem;
+    }
+
+    #magazine-globe {
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+      opacity: 0.8;
+    }
+
+    .hero-text {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .hero-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 3.5rem;
+      font-weight: 300;
+      line-height: 1;
+      margin-bottom: 1rem;
+    }
+
+    .hero-subtitle {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.4em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .timeline-slider-container {
+      position: absolute;
+      bottom: 0;
+      width: 300px;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .timeline-slider {
+      width: 100%;
+      -webkit-appearance: none;
+      appearance: none;
+      background: rgba(243, 209, 252, 0.1);
+      height: 1px;
+      outline: none;
+      margin-bottom: 1rem;
+    }
+
+    .timeline-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border: 0.5px solid var(--lavender);
+      border-radius: 50%;
+      background: var(--black);
+      cursor: pointer;
+    }
+
+    .year-display {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      color: var(--lavender);
+    }
+
+    /* NARRATIVE BLOCKS (THE WEAVE) */
+    .weave-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 6rem;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    .weave-card {
+      border-left: 0.5px solid var(--lavender-dim);
+      padding-left: 3rem;
+    }
+
+    .weave-title {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 2.2rem;
+      margin-bottom: 1.5rem;
+      color: var(--lavender);
+      font-weight: 300;
+    }
+
+    .weave-meta {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.3em;
+      color: var(--muted);
+      text-transform: uppercase;
+      margin-bottom: 2rem;
+    }
+
+    .weave-body {
+      font-size: 14px;
+      line-height: 2;
+      color: var(--bone);
+    }
+
+    .weave-body p {
+      margin-bottom: 2rem;
+    }
+
+    .audio-indicator {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-top: 2rem;
+    }
+
+    .audio-wave {
+      height: 12px;
+      width: 24px;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .wave-bar {
+      width: 2px;
+      height: 100%;
+      background: var(--lavender-dim);
+      animation: waveAnim 0.8s infinite alternate;
+    }
+
+    @keyframes waveAnim {
+      0% {
+        height: 2px;
+      }
+
+      100% {
+        height: 12px;
+      }
+    }
+
+    @media (max-width: 820px) {
+      body { cursor: auto; }
+      #cursor, #cursor-ring { display: none; }
+      nav { position: static; padding: 1rem 1.2rem; }
+      main { padding: 2rem 1.2rem 4rem; }
+      .magazine-hero { height: 420px; margin-bottom: 4rem; }
+      .hero-title { font-size: 2.7rem; }
+      .weave-card { padding-left: 1.4rem; }
+      .timeline-slider-container { width: min(100%, 300px); }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="cursor"></div>
+  <div id="cursor-ring"></div>
+
+  <nav>
+    <a href="index.html" class="nav-logo">
+      <img src="logo.png" alt="Traverse">
+      <span>Traverse</span>
+    </a>
+    <div class="nav-back">
+      <a href="index.html" style="color:var(--lavender); text-decoration:none;">Exit to World</a>
+    </div>
+  </nav>
+
+  <main>
+    <div class="magazine-hero">
+      <canvas id="magazine-globe"></canvas>
+      <div class="hero-text">
+        <h1 class="hero-title">1,000 Years.<br>One Weave.</h1>
+        <div class="hero-subtitle">Interactive Humanitarian Narrative</div>
+      </div>
+      <div class="timeline-slider-container">
+        <input type="range" min="1024" max="2024" value="2024" class="timeline-slider" id="year-slider">
+        <div class="year-display" id="year-val">A.D. 2024</div>
+      </div>
+    </div>
+
+    <div class="weave-grid">
+      <!-- Block 1 -->
+      <div class="weave-card">
+        <div class="weave-meta">Chronicle Node // Silk Road</div>
+        <h2 class="weave-title">The First Connectivity</h2>
+        <div class="weave-body">
+          <p>Before the digital age, cables were caravans. The movement of spice and silk was the movement of
+            perspective. When you walk the bazaars of Istanbul today, you are sensing a 700-year-old ripple of
+            humanitarian exchange.</p>
+          <p>Traverse data suggests that current 'impact scores' in these regions are still linked to historical trade
+            stability paths.</p>
+        </div>
+        <div class="audio-indicator">
+          <div class="audio-wave">
+            <div class="wave-bar" style="animation-delay:0s"></div>
+            <div class="wave-bar" style="animation-delay:0.2s"></div>
+            <div class="wave-bar" style="animation-delay:0.4s"></div>
+          </div>
+          SOUNDSCAPE: BAZAAR AMBIENCE ACTIVE
+        </div>
+      </div>
+
+      <!-- Block 2 -->
+      <div class="weave-card">
+        <div class="weave-meta">Chronicle Node // Industrial Shift</div>
+        <h2 class="weave-title">The Bhopal Context</h2>
+        <div class="weave-body">
+          <p>Humanitarianism is often born from tragedy. The 1984 chemical leak redefined the global 'Guardian'
+            protocol. We weave this history into the map so that travelers to Madhya Pradesh understand the ethical
+            evolution of the region's industry.</p>
+        </div>
+        <div class="audio-indicator">
+          <div class="audio-wave">
+            <div class="wave-bar" style="animation-delay:0.1s"></div>
+            <div class="wave-bar" style="animation-delay:0.3s"></div>
+            <div class="wave-bar" style="animation-delay:0.5s"></div>
+          </div>
+          SOUNDSCAPE: ARCHIVAL NARRATIVE ACTIVE
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // Cursor
+    const cur = document.getElementById('cursor');
+    const ring = document.getElementById('cursor-ring');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+    document.addEventListener('mousemove', e => { mx = e.clientX; my = e.clientY; });
+    (function animCursor() {
+      rx += (mx - rx) * 0.18; ry += (my - ry) * 0.18;
+      cur.style.left = mx + 'px'; cur.style.top = my + 'px';
+      ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+      requestAnimationFrame(animCursor);
+    })();
+
+    // Timeline Year Update
+    const slider = document.getElementById('year-slider');
+    const display = document.getElementById('year-val');
+    slider.addEventListener('input', () => {
+      display.innerText = `A.D. ${slider.value}`;
+      globeSpeed = (slider.value / 2024) * 0.008; // Fun bit of interaction
+    });
+
+    // Timeline Globe
+    const canvas = document.getElementById('magazine-globe');
+    const ctx = canvas.getContext('2d');
+    let W, H, rotation = 0, globeSpeed = 0.004;
+    function resize() {
+      W = canvas.offsetWidth; H = canvas.offsetHeight;
+      canvas.width = W * devicePixelRatio; canvas.height = H * devicePixelRatio;
+      ctx.scale(devicePixelRatio, devicePixelRatio);
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function drawGlobe() {
+      const Wc = canvas.offsetWidth, Hc = canvas.offsetHeight;
+      const R = Math.min(Wc, Hc) * 0.4;
+      ctx.clearRect(0, 0, Wc, Hc);
+
+      // Wireframe Sphere
+      ctx.strokeStyle = 'rgba(243,209,252,0.15)'; ctx.lineWidth = 0.5;
+      for (let i = 0; i < Math.PI * 2; i += 0.4) {
+        const x = Wc / 2 + R * Math.cos(i + rotation);
+        ctx.beginPath(); ctx.moveTo(Wc / 2, Hc / 2 - R); ctx.lineTo(x, Hc / 2); ctx.lineTo(Wc / 2, Hc / 2 + R); ctx.stroke();
+      }
+
+      // Rings
+      ctx.beginPath(); ctx.arc(Wc / 2, Hc / 2, R, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(Wc / 2, Hc / 2, R, R * 0.2, 0, 0, Math.PI * 2); ctx.stroke();
+
+      rotation += globeSpeed;
+      requestAnimationFrame(drawGlobe);
+    }
+    drawGlobe();
+
+  </script>
+</body>
+
+</html>
